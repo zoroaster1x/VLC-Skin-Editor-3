@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Bundle the crawled VLC documentation into the app resources.
 
-Reads build/docs-source (written by the crawl agents), prunes
-unused images, optionally downsizes large ones, rewrites image links, and
-writes the viewer bundle to
+Reads a source folder of crawled markdown and images (the default is
+``build/docs-source``), prunes unused images, optionally downsizes large ones,
+rewrites image links, and writes the viewer bundle to
 src/main/resources/dev/zoroaster1x/vlcskin/app/docs/.
 
 Usage:
