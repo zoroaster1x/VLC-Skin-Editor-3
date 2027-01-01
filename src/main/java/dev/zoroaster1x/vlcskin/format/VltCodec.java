@@ -59,7 +59,7 @@ public final class VltCodec {
                     continue;
                 }
                 byte[] data = zip.readAllBytes();
-                String name = entry.getName();
+                String name = normalizeEntry(entry.getName());
                 if (isThemeXml(name)) {
                     themeXml = new String(data, StandardCharsets.UTF_8);
                     themeEntry = name;
@@ -83,7 +83,7 @@ public final class VltCodec {
                     continue;
                 }
                 byte[] data = tar.readAllBytes();
-                String name = entry.getName();
+                String name = normalizeEntry(entry.getName());
                 if (isThemeXml(name)) {
                     themeXml = new String(data, StandardCharsets.UTF_8);
                     themeEntry = name;
@@ -93,6 +93,10 @@ public final class VltCodec {
             }
         }
         return new Contents(themeXml, themeEntry, assets);
+    }
+
+    private static String normalizeEntry(String name) {
+        return name == null ? "" : name.replace('\\', '/');
     }
 
     private static boolean isThemeXml(String name) {
@@ -109,6 +113,11 @@ public final class VltCodec {
             folder = Path.of(".");
         }
         String themeXml = SkinWriter.toXml(theme);
+        Path targetParent = target.toAbsolutePath().getParent();
+        if (targetParent != null) {
+            Files.createDirectories(targetParent);
+        }
+        Path folderRoot = folder.toAbsolutePath().normalize();
         Set<String> written = new LinkedHashSet<>();
         try (OutputStream fileOut = Files.newOutputStream(target);
              BufferedOutputStream buffered = new BufferedOutputStream(fileOut);
@@ -116,15 +125,19 @@ public final class VltCodec {
             tar.setLongFileMode(TarArchiveOutputStream.LONGFILE_POSIX);
             writeEntry(tar, "theme.xml", themeXml.getBytes(StandardCharsets.UTF_8));
             for (String relative : referencedFiles(theme)) {
-                if (!written.add(relative)) {
+                Path asset = folderRoot.resolve(relative.replace('\\', '/')).normalize();
+                if (!asset.startsWith(folderRoot)) {
+                    throw new IOException("Asset path is outside the skin folder and cannot be packed: " + relative);
+                }
+                String entryName = folderRoot.relativize(asset).toString().replace('\\', '/');
+                if (entryName.isEmpty() || entryName.startsWith("../") || !written.add(entryName)) {
                     continue;
                 }
-                Path asset = folder.resolve(relative.replace('\\', '/')).normalize();
                 if (!Files.isRegularFile(asset)) {
                     continue;
                 }
                 byte[] data = Files.readAllBytes(asset);
-                writeEntry(tar, relative.replace('\\', '/'), data);
+                writeEntry(tar, entryName, data);
             }
         }
     }
@@ -260,10 +273,10 @@ public final class VltCodec {
     private static Path extractWithPrefix(Contents contents, Path targetFolder, String prefix) throws IOException {
         Files.createDirectories(targetFolder);
         Files.writeString(targetFolder.resolve("theme.xml"), contents.themeXml(), StandardCharsets.UTF_8);
-        Path normalizedTarget = targetFolder.normalize();
+        Path normalizedTarget = targetFolder.toAbsolutePath().normalize();
         for (Map.Entry<String, byte[]> asset : contents.assets().entrySet()) {
-            String relative = stripPrefix(asset.getKey(), prefix);
-            Path file = targetFolder.resolve(relative.replace('\\', '/')).normalize();
+            String relative = stripPrefix(normalizeEntry(asset.getKey()), prefix).replace('\\', '/');
+            Path file = normalizedTarget.resolve(relative).normalize();
             if (!file.startsWith(normalizedTarget)) {
                 throw new IOException("The archive tries to write outside the target folder: " + asset.getKey());
             }

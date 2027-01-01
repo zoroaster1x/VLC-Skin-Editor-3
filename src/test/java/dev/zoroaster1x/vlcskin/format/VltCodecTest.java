@@ -51,6 +51,26 @@ class VltCodecTest {
     }
 
     @Test
+    void exportCreatesParentFoldersAndRefusesAssetsOutsideTheSkin(@TempDir Path folder) throws Exception {
+        Path skinFolder = folder.resolve("skin");
+        Path themeFile = ExampleSkins.create(skinFolder, ExampleSkins.NEON);
+        var session = dev.zoroaster1x.vlcskin.edit.EditorSession.open(themeFile);
+        Path nested = folder.resolve("deep/out/theme.vlt");
+        VltCodec.write(session.theme(), themeFile, nested);
+        assertThat(nested).exists();
+
+        Files.writeString(folder.resolve("outside.png"), "x");
+        var bitmap = (dev.zoroaster1x.vlcskin.model.resource.BitmapResource) session.theme().getResources()
+                .stream().filter(r -> r instanceof dev.zoroaster1x.vlcskin.model.resource.BitmapResource)
+                .findFirst().orElseThrow();
+        bitmap.setFile("../outside.png");
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> VltCodec.write(session.theme(), themeFile, folder.resolve("bad.vlt")))
+                .isInstanceOf(java.io.IOException.class)
+                .hasMessageContaining("outside the skin folder");
+    }
+
+    @Test
     void winamp2ArchivesGainTheBundledTemplate(@TempDir Path folder) throws Exception {
         Path zip = folder.resolve("winamp.zip");
         try (var out = new java.util.zip.ZipOutputStream(Files.newOutputStream(zip))) {

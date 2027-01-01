@@ -37,7 +37,7 @@ public final class XmlSupport {
         factory.setAttribute(javax.xml.XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
         factory.setXIncludeAware(false);
         factory.setExpandEntityReferences(false);
-        factory.setIgnoringComments(true);
+        factory.setIgnoringComments(false);
         factory.setNamespaceAware(false);
         DocumentBuilder builder = factory.newDocumentBuilder();
         // The DOCTYPE points at skin.dtd. The editor must not need that file to be

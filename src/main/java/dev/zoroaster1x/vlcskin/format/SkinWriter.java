@@ -18,6 +18,11 @@ public final class SkinWriter {
     public static String toXml(SkinTheme theme) {
         XmlWriter writer = new XmlWriter(INDENT);
         ThemeWriter.write(theme, writer);
-        return DOCTYPE + "\n" + writer.toXml() + "\n";
+        StringBuilder out = new StringBuilder();
+        for (String comment : theme.getLeadingComments()) {
+            out.append(comment).append('\n');
+        }
+        out.append(DOCTYPE).append('\n').append(writer.toXml()).append('\n');
+        return out.toString();
     }
 }

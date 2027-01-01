@@ -33,6 +33,14 @@ public final class SkinTheme extends SkinNode {
      */
     private final List<String> unknownChildren = new LinkedList<>();
     /**
+     * Comments before the root element, preserved so license headers survive.
+     */
+    private final List<String> leadingComments = new LinkedList<>();
+    /**
+     * Comments directly inside the Theme element, preserved in order.
+     */
+    private final List<String> topLevelComments = new LinkedList<>();
+    /**
      * Absolute path of the file this theme was loaded from, when it has one.
      */
     private String sourcePath;

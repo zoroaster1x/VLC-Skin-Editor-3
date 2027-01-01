@@ -102,6 +102,32 @@ class SkinRoundTripTest {
     }
 
     @Test
+    void licenseAndTopLevelCommentsSurviveARoundTrip() {
+        String xml = """
+                <!--
+                  My Skin, Copyright (c) 2026 Someone, MIT licensed.
+                -->
+                <!DOCTYPE Theme PUBLIC "-//VideoLAN//DTD VLC Skins V2.0//EN" "skin.dtd">
+                <Theme version="2.0">
+                  <ThemeInfo name="Commented"/>
+                  <!-- Created with an older tool -->
+                  <Window id="main">
+                    <Layout id="main" width="320" height="140"/>
+                  </Window>
+                </Theme>
+                """;
+        SkinParser.Result parsed = SkinParser.parse(xml.getBytes(StandardCharsets.UTF_8), "commented.xml");
+        assertThat(parsed.theme().getLeadingComments()).hasSize(1);
+        assertThat(parsed.theme().getTopLevelComments()).hasSize(1);
+        String written = SkinWriter.toXml(parsed.theme());
+        assertThat(written).contains("Copyright (c) 2026 Someone");
+        assertThat(written).contains("Created with an older tool");
+        assertThat(written).doesNotContain("Created with VLC Skin Studio");
+        String again = SkinWriter.toXml(SkinParser.parse(written.getBytes(StandardCharsets.UTF_8), "x.xml").theme());
+        assertThat(again).isEqualTo(written);
+    }
+
+    @Test
     void htmlCharactersAreEscapedAndComeBack() {
         SkinTheme theme = buildFullTheme();
         theme.getThemeInfo().setName("A & B <\"quoted\">");

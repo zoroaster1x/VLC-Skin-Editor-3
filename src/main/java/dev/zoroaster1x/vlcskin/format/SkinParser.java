@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.List;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
+import org.w3c.dom.Node;
 
 /**
  * Reads skin XML into the model.
@@ -46,6 +47,12 @@ public final class SkinParser {
             ParseContext context = new ParseContext(new SkinTheme());
             SkinTheme theme = context.theme();
             theme.setSourcePath(sourcePath);
+            for (Node node = document.getFirstChild(); node != null && node != root;
+                    node = node.getNextSibling()) {
+                if (node.getNodeType() == Node.COMMENT_NODE) {
+                    theme.getLeadingComments().add(rawComment(node));
+                }
+            }
             parseTheme(root, context);
             return new Result(theme, List.copyOf(context.issues()));
         } catch (Exception ex) {
@@ -78,7 +85,15 @@ public final class SkinParser {
 
         ResourceParser resourceParser = new ResourceParser(context);
         WindowParser windowParser = new WindowParser(context);
-        for (Element child : XmlSupport.childElements(root)) {
+        for (Node node = root.getFirstChild(); node != null; node = node.getNextSibling()) {
+            if (node.getNodeType() == Node.COMMENT_NODE) {
+                theme.getTopLevelComments().add(rawComment(node));
+                continue;
+            }
+            if (node.getNodeType() != Node.ELEMENT_NODE) {
+                continue;
+            }
+            Element child = (Element) node;
             switch (child.getNodeName()) {
                 case "ThemeInfo" -> parseThemeInfo(child, context);
                 case "Include" -> theme.getIncludes().add(resourceParser.parseInclude(child));
@@ -96,6 +111,10 @@ public final class SkinParser {
         if (theme.getWindows().isEmpty()) {
             context.issue(ParseIssue.warning("The theme defines no windows", theme.getSourcePath()));
         }
+    }
+
+    private static String rawComment(Node node) {
+        return "<!--" + node.getNodeValue() + "-->";
     }
 
     private static void parseThemeInfo(Element element, ParseContext context) {
