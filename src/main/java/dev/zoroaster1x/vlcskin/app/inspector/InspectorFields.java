@@ -131,14 +131,16 @@ public final class InspectorFields {
     public JSpinner integer(int value, Consumer<Integer> commit) {
         JSpinner spinner = new JSpinner(safeModel(value, -32000, 32000, 1));
         spinner.setMinimumSize(new Dimension(50, spinner.getPreferredSize().height));
-        spinner.addChangeListener(e -> commit.accept((Integer) spinner.getValue()));
+        spinner.addChangeListener(e -> studio.runInspectorEdit(
+                () -> commit.accept((Integer) spinner.getValue())));
         return spinner;
     }
 
     public JSpinner integer(int value, int min, int max, Consumer<Integer> commit) {
         JSpinner spinner = new JSpinner(safeModel(value, min, max, 1));
         spinner.setMinimumSize(new Dimension(50, spinner.getPreferredSize().height));
-        spinner.addChangeListener(e -> commit.accept((Integer) spinner.getValue()));
+        spinner.addChangeListener(e -> studio.runInspectorEdit(
+                () -> commit.accept((Integer) spinner.getValue())));
         return spinner;
     }
 
@@ -154,7 +156,7 @@ public final class InspectorFields {
     public JCheckBox bool(boolean value, Consumer<Boolean> commit) {
         JCheckBox box = new JCheckBox();
         box.setSelected(value);
-        box.addActionListener(e -> commit.accept(box.isSelected()));
+        box.addActionListener(e -> studio.runInspectorEdit(() -> commit.accept(box.isSelected())));
         return box;
     }
 
@@ -167,10 +169,10 @@ public final class InspectorFields {
             box.addItem(value);
             box.setSelectedItem(value);
         }
-        box.addActionListener(e -> {
+        box.addActionListener(e -> studio.runInspectorEdit(() -> {
             Object selected = box.getSelectedItem();
             commit.accept(selected == null ? "none" : selected.toString());
-        });
+        }));
         return box;
     }
 
@@ -194,7 +196,7 @@ public final class InspectorFields {
                 String hex = String.format("#%02X%02X%02X", chosen.getRed(), chosen.getGreen(), chosen.getBlue());
                 field.setText(hex);
                 paintSwatch(swatch, hex);
-                commit.accept(hex);
+                studio.runInspectorEdit(() -> commit.accept(hex));
             }
         });
         panel.add(swatch, java.awt.BorderLayout.EAST);
@@ -293,11 +295,11 @@ public final class InspectorFields {
     }
 
     private void commitOn(JTextField field, Consumer<String> commit) {
-        field.addActionListener(e -> commit.accept(field.getText()));
+        field.addActionListener(e -> studio.runInspectorEdit(() -> commit.accept(field.getText())));
         field.addFocusListener(new FocusAdapter() {
             @Override
             public void focusLost(FocusEvent e) {
-                commit.accept(field.getText());
+                studio.runInspectorEdit(() -> commit.accept(field.getText()));
             }
         });
     }

@@ -36,6 +36,7 @@ public final class Studio {
     private volatile StudioSettings settings;
     private final List<Consumer<String>> statusListeners = new ArrayList<>();
     private boolean darkTheme = true;
+    private boolean inspectorEditing;
     private volatile String lastOfferedVersion;
 
     public Studio(EditorService service, SettingsStore settingsStore, StudioSettings settings) {
@@ -64,6 +65,25 @@ public final class Studio {
 
     public StudioSettings settings() {
         return settings;
+    }
+
+    /**
+     * Runs an inspector field commit. The inspector listens to session changes
+     * and skips rebuilding itself while its own field is committing, so focus
+     * and the caret stay where the user is typing.
+     */
+    public void runInspectorEdit(Runnable action) {
+        boolean previous = inspectorEditing;
+        inspectorEditing = true;
+        try {
+            action.run();
+        } finally {
+            inspectorEditing = previous;
+        }
+    }
+
+    public boolean isInspectorEditing() {
+        return inspectorEditing;
     }
 
     public void replaceSettings(StudioSettings newSettings) {
@@ -122,6 +142,13 @@ public final class Studio {
 
 
     public void openFile(Path file) {
+        openFile(file, null);
+    }
+
+    public void openFile(Path file, java.awt.Component parent) {
+        if (!confirmDiscard(parent)) {
+            return;
+        }
         var outcome = service.open(file.toAbsolutePath().toString());
         if (outcome.error()) {
             error(outcome.text());
@@ -145,7 +172,7 @@ public final class Studio {
         if (file.getFileName().toString().toLowerCase().endsWith(".vlt")) {
             importVlt(parent, file);
         } else {
-            openFile(file);
+            openFile(file, parent);
         }
     }
 
@@ -160,6 +187,9 @@ public final class Studio {
      * starts the in-memory skin pointed at that file.
      */
     public void newSkin(java.awt.Component parent) {
+        if (!confirmDiscard(parent)) {
+            return;
+        }
         JFileChooser chooser = chooser(parent, "New skin",
                 new FileNameExtensionFilter("VLC skin (*.xml)", "xml"));
         if (chooser.showSaveDialog(parent) != JFileChooser.APPROVE_OPTION) {
@@ -178,10 +208,9 @@ public final class Studio {
             }
         }
         service.newSkin("Untitled");
-        try {
-            session().saveAs(target);
-        } catch (IOException ex) {
-            error(ex.getMessage());
+        var outcome = service.save(target.toString());
+        if (outcome.error()) {
+            error(outcome.text());
             return;
         }
         settings.remember(target.toString());
@@ -191,27 +220,36 @@ public final class Studio {
         service.session().fireChanged();
     }
 
-    public void save() {
+    public boolean save() {
+        return save(null);
+    }
+
+    /**
+     * Saves the current document, prompting for a path when it is untitled or
+     * when a parent was given and the operation needs a dialog. Returns false
+     * when the user cancels or the write fails.
+     */
+    public boolean save(java.awt.Component parent) {
         EditorSession session = session();
         if (session.file() == null) {
-            saveAsDialog(null);
-            return;
+            return saveAsDialog(parent);
         }
         var outcome = service.save(session.file().toString());
         if (outcome.error()) {
             error(outcome.text());
-        } else {
-            settings.remember(session.file().toString());
-            saveSettings();
-            status("Saved " + session.file().getFileName());
+            return false;
         }
+        settings.remember(session.file().toString());
+        saveSettings();
+        status("Saved " + session.file().getFileName());
+        return true;
     }
 
-    public void saveAsDialog(java.awt.Component parent) {
+    public boolean saveAsDialog(java.awt.Component parent) {
         JFileChooser chooser = chooser(parent, "Save skin as",
                 new FileNameExtensionFilter("VLC skin (*.xml)", "xml"));
         if (chooser.showSaveDialog(parent) != JFileChooser.APPROVE_OPTION) {
-            return;
+            return false;
         }
         Path target = chooser.getSelectedFile().toPath();
         if (!target.getFileName().toString().toLowerCase().endsWith(".xml")) {
@@ -220,19 +258,40 @@ public final class Studio {
         var outcome = service.save(target.toString());
         if (outcome.error()) {
             error(outcome.text());
-        } else {
-            settings.remember(target.toString());
-            settings.setLastDirectory(target.getParent().toString());
-            saveSettings();
-            status("Saved " + target.getFileName());
-            service.session().fireChanged();
+            return false;
         }
+        settings.remember(target.toString());
+        settings.setLastDirectory(target.getParent().toString());
+        saveSettings();
+        status("Saved " + target.getFileName());
+        service.session().fireChanged();
+        return true;
+    }
+
+    /**
+     * Asks what to do with unsaved edits before the current document is
+     * replaced. Returns false when the user cancels or saving failed.
+     */
+    public boolean confirmDiscard(java.awt.Component parent) {
+        if (!session().isDirty()) {
+            return true;
+        }
+        int choice = JOptionPane.showConfirmDialog(parent,
+                Messages.get("APP_SAVE_CHANGES", "Save changes before closing?"),
+                Version.NAME, JOptionPane.YES_NO_CANCEL_OPTION);
+        if (choice == JOptionPane.YES_OPTION) {
+            return save(parent);
+        }
+        return choice == JOptionPane.NO_OPTION;
     }
 
     /**
      * Imports a VLT next to itself, after the original confirmation.
      */
     public void importVlt(java.awt.Component parent, Path archive) {
+        if (!confirmDiscard(parent)) {
+            return;
+        }
         String base = archive.getFileName().toString().replaceAll("(?i)\\.(vlt|zip|tar|gz)$", "");
         Path folder = archive.toAbsolutePath().getParent().resolve(base + "_unpacked");
         int confirm = JOptionPane.showConfirmDialog(parent,
@@ -250,6 +309,12 @@ public final class Studio {
                     JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
                 return;
             }
+            try {
+                deleteTree(folder);
+            } catch (IOException ex) {
+                error(ex.getMessage());
+                return;
+            }
         }
         try {
             var outcome = new ProgressDialog(parent).run(
@@ -260,7 +325,9 @@ public final class Studio {
                 error(outcome.text());
                 return;
             }
-            settings.remember(folder.resolve("theme.xml").toString());
+            Path opened = session().file() == null ? folder.resolve("theme.xml") : session().file();
+            settings.remember(opened.toString());
+            settings.setLastDirectory(opened.toAbsolutePath().getParent().toString());
             saveSettings();
             status("Imported " + archive.getFileName());
             service.session().fireChanged();
@@ -447,6 +514,21 @@ public final class Studio {
     /**
      * Replaces the whole document from an edited XML text, with validation.
      */
+    /**
+     * Removes a directory tree, used only after the user confirmed replacing
+     * an unpacked VLT folder.
+     */
+    private static void deleteTree(Path folder) throws IOException {
+        if (!Files.exists(folder)) {
+            return;
+        }
+        try (var paths = Files.walk(folder)) {
+            for (Path path : paths.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                Files.delete(path);
+            }
+        }
+    }
+
     public void applyXml(String xml, java.awt.Component parent) {
         var result = dev.zoroaster1x.vlcskin.format.SkinParser.parse(
                 xml.getBytes(java.nio.charset.StandardCharsets.UTF_8),
@@ -462,6 +544,7 @@ public final class Studio {
         }
         SkinTheme theme = result.theme();
         session().replace(theme, session().file(), result.issues());
+        session().touch();
         if (parent instanceof dev.zoroaster1x.vlcskin.app.panel.XmlPanel panel) {
             panel.markSynced();
         }

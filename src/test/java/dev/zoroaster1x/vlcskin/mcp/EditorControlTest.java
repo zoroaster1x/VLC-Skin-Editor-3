@@ -169,6 +169,9 @@ class EditorControlTest {
         assertThat(xml).contains("<Theme");
         ToolOutcome applied = control.applyXml(xml);
         assertThat(applied.error()).isFalse();
+        assertThat(control.service().session().isDirty())
+                .as("applying edited XML is an unsaved edit, not a clean document")
+                .isTrue();
         assertThat(control.applyXml("<Theme>").error()).isTrue();
     }
 

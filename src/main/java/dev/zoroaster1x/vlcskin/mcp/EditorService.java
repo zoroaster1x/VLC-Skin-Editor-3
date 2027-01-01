@@ -387,7 +387,7 @@ public final class EditorService {
         try {
             Path folder;
             if (targetFolder == null || targetFolder.isBlank()) {
-                String base = Path.of(archive).getFileName().toString().replaceAll("\\.(vlt|zip|gz|tar)$", "");
+                String base = Path.of(archive).getFileName().toString().replaceAll("(?i)\\.(vlt|zip|gz|tar)$", "");
                 folder = Path.of(archive).toAbsolutePath().getParent().resolve(base);
             } else {
                 folder = Path.of(targetFolder);

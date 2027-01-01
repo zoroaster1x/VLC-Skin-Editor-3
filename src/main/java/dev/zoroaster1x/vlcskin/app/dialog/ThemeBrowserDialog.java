@@ -208,7 +208,7 @@ public final class ThemeBrowserDialog extends JDialog {
                 Path themeFile = client.download(theme, folder,
                         message -> SwingUtilities.invokeLater(() -> status.setText(message)));
                 SwingUtilities.invokeLater(() -> {
-                    studio.openFile(themeFile);
+                    studio.openFile(themeFile, ThemeBrowserDialog.this);
                     status.setText(Messages.format("APP_GALLERY_OPENED", "Opened %s", theme.name()));
                     openButton.setEnabled(true);
                 });

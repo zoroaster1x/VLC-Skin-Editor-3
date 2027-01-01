@@ -130,6 +130,7 @@ abstract class AbstractTreePanel extends JPanel {
             TreePath path = tree.getPathForRow(row);
             if (path != null && path.getLastPathComponent() instanceof DefaultMutableTreeNode node
                     && node.getUserObject() instanceof TreeRef ref && kind == ref.kind() && id.equals(ref.id())) {
+                tree.makeVisible(path);
                 tree.setSelectionPath(path);
                 tree.scrollPathToVisible(path);
                 return;

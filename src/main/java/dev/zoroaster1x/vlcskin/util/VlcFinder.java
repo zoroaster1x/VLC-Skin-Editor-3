@@ -78,11 +78,11 @@ public final class VlcFinder {
     public static Path skinsFolder() {
         Path home = Path.of(System.getProperty("user.home"));
         if (Platform.isWindows()) {
-            String programFiles = System.getenv("ProgramFiles");
-            if (programFiles != null) {
-                return Path.of(programFiles, "VideoLAN", "VLC", "skins");
-            }
-            return home.resolve("AppData/Roaming/vlc/skins2");
+            String appData = System.getenv("APPDATA");
+            Path base = appData != null && !appData.isBlank()
+                    ? Path.of(appData)
+                    : home.resolve("AppData").resolve("Roaming");
+            return base.resolve("vlc").resolve("skins2");
         }
         if (Platform.isMac()) {
             return home.resolve("Library/Application Support/org.videolan.vlc/skins2");
@@ -105,24 +105,78 @@ public final class VlcFinder {
     }
 
     /**
+     * Writes the current theme as a stable preview archive in VLC's skins
+     * folder, replacing the previous one instead of leaving a random file per
+     * launch.
+     */
+    public static Path installTheme(dev.zoroaster1x.vlcskin.model.SkinTheme theme, Path skinFile) throws IOException {
+        Path folder = skinsFolder();
+        Files.createDirectories(folder);
+        Path target = folder.resolve(previewArchiveName(skinFile));
+        Path temp = Files.createTempFile(folder, "vlc-skin-", ".part");
+        try {
+            dev.zoroaster1x.vlcskin.format.VltCodec.write(theme, skinFile, temp);
+            try {
+                Files.move(temp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException ex) {
+                Files.move(temp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temp);
+        }
+        return target;
+    }
+
+    /**
+     * The archive name used for a test launch: readable, safe and stable so a
+     * second test replaces the first instead of filling the skins chooser.
+     */
+    static String previewArchiveName(Path skinFile) {
+        String name = skinFile == null || skinFile.getFileName() == null
+                ? "" : skinFile.getFileName().toString().replaceAll("(?i)\\.(xml|vlt)$", "");
+        if (name.isBlank() || name.equalsIgnoreCase("theme")) {
+            Path parent = skinFile == null ? null : skinFile.toAbsolutePath().getParent();
+            if (parent != null && parent.getFileName() != null) {
+                name = parent.getFileName().toString();
+            }
+        }
+        name = name.replaceAll("[^A-Za-z0-9._-]+", "_");
+        if (name.isBlank()) {
+            name = "theme";
+        }
+        if (name.length() > 40) {
+            name = name.substring(0, 40);
+        }
+        return name + "-studio-preview.vlt";
+    }
+
+    /**
      * Starts VLC on an installed theme archive. For a Flatpak VLC the host
      * archive path is already what the sandbox sees, because the app data
      * directory is mounted at the same location.
      */
     public static void launch(Path installedArchive) throws IOException {
+        ProcessBuilder builder;
         Optional<Path> nativeVlc = find();
         if (nativeVlc.isPresent()) {
-            new ProcessBuilder(nativeVlc.get().toString(), "-I", "skins2",
-                    "--skins2-last=" + installedArchive.toAbsolutePath()).start();
-            return;
+            builder = new ProcessBuilder(nativeVlc.get().toString(), "--no-one-instance", "-I", "skins2",
+                    "--skins2-last=" + installedArchive.toAbsolutePath());
+        } else {
+            Optional<Path> flatpak = onPathNamed("flatpak");
+            if (flatpak.isEmpty()) {
+                throw new IOException("VLC was not found");
+            }
+            builder = new ProcessBuilder(flatpak.get().toString(), "run", FLATPAK_ID,
+                    "--no-one-instance", "-I", "skins2",
+                    "--skins2-last=" + installedArchive.toAbsolutePath());
         }
-        Optional<Path> flatpak = onPathNamed("flatpak");
-        if (flatpak.isEmpty()) {
-            throw new IOException("VLC was not found");
+        if (Platform.isLinux()) {
+            builder.environment().put("QT_QPA_PLATFORM", "xcb");
         }
-        new ProcessBuilder(flatpak.get().toString(), "run", FLATPAK_ID,
-                "--no-one-instance", "-I", "skins2",
-                "--skins2-last=" + installedArchive.toAbsolutePath()).start();
+        builder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
+        builder.redirectError(ProcessBuilder.Redirect.DISCARD);
+        builder.start();
     }
 
     /**

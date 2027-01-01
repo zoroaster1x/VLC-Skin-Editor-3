@@ -58,6 +58,7 @@ public final class StudioFrame extends JFrame implements ChromeActions {
     private final JToolBar toolbar;
     private JFrame toolbarHolder;
     private final StatusBar statusBar = new StatusBar();
+    private dev.zoroaster1x.vlcskin.model.SkinLayout fittedLayout;
     private final MenuBarFactory.ThemeControl themeControl = new MenuBarFactory.ThemeControl() {
         @Override
         public void apply(String id) {
@@ -113,7 +114,7 @@ public final class StudioFrame extends JFrame implements ChromeActions {
         registerDockable("mcp", dev.zoroaster1x.vlcskin.app.i18n.PanelTitles.mcp(), panels.mcp);
 
         dockDefaultLayout();
-        restoreLayout();
+        boolean restoredLayout = restoreLayout();
         installShortcuts();
 
         studio.addStatusListener(statusBar::setMessage);
@@ -128,6 +129,13 @@ public final class StudioFrame extends JFrame implements ChromeActions {
 
         addWindowListener(new WindowAdapter() {
             @Override
+            public void windowOpened(WindowEvent e) {
+                if (!restoredLayout) {
+                    SwingUtilities.invokeLater(StudioFrame.this::applyDefaultSplits);
+                }
+            }
+
+            @Override
             public void windowClosing(WindowEvent e) {
                 exit();
             }
@@ -141,6 +149,18 @@ public final class StudioFrame extends JFrame implements ChromeActions {
     }
 
     private void onSessionChanged() {
+        dev.zoroaster1x.vlcskin.model.SkinLayout layout =
+                studio.session().selection().layout(studio.session().index());
+        if (layout != fittedLayout) {
+            fittedLayout = layout;
+            if (layout != null) {
+                SwingUtilities.invokeLater(() -> {
+                    if (studio.session().selection().layout(studio.session().index()) == layout) {
+                        panels.canvas.fitToWindow();
+                    }
+                });
+            }
+        }
         panels.canvas.refreshBackdrop();
         statusBar.update(studio);
         MenuBarFactory.refreshUndoLabels(getJMenuBar(), studio,
@@ -194,6 +214,7 @@ public final class StudioFrame extends JFrame implements ChromeActions {
         dockable.setMinMaxAllowed(true);
         dockable.setLayout(new BorderLayout());
         content.putClientProperty("panelName", title);
+        content.putClientProperty("dockableId", id);
         dockable.add(content, BorderLayout.CENTER);
         dockable.addMoreOptions(panelMenu(id, title));
         javax.swing.JPopupMenu contextMenu = panelMenu(id, title);
@@ -384,25 +405,25 @@ public final class StudioFrame extends JFrame implements ChromeActions {
     @Override
     public void testInVlc() {
         if (studio.session().file() == null) {
-            studio.saveAsDialog(getContentPane());
-        } else {
-            studio.save();
+            if (!studio.saveAsDialog(getContentPane())) {
+                return;
+            }
+        } else if (!studio.save()) {
+            return;
         }
         Path skin = studio.session().file();
         if (skin == null) {
             return;
         }
         try {
-            Path archive = Files.createTempFile("vlc-skin-", ".vlt");
-            dev.zoroaster1x.vlcskin.format.VltCodec.write(
-                    studio.session().theme(), skin, archive);
-            Path installed = dev.zoroaster1x.vlcskin.util.VlcFinder.install(archive);
-            Files.deleteIfExists(archive);
+            Path installed = dev.zoroaster1x.vlcskin.util.VlcFinder.installTheme(
+                    studio.session().theme(), skin);
             dev.zoroaster1x.vlcskin.util.VlcFinder.launch(installed);
             studio.status("Started VLC with " + installed.getFileName());
         } catch (Exception ex) {
             studio.error("Could not start VLC: " + ex.getMessage()
-                    + "\nTry: " + dev.zoroaster1x.vlcskin.util.VlcFinder.describeLaunch(skin));
+                    + "\nTry: " + dev.zoroaster1x.vlcskin.util.VlcFinder.describeLaunch(
+                            dev.zoroaster1x.vlcskin.util.VlcFinder.skinsFolder().resolve("theme.vlt")));
         }
     }
 
@@ -661,17 +682,19 @@ public final class StudioFrame extends JFrame implements ChromeActions {
         return dev.zoroaster1x.vlcskin.app.config.AppPaths.configDir().resolve("layout.xml");
     }
 
-    private void restoreLayout() {
+    private boolean restoreLayout() {
         try {
             if (Files.exists(layoutFile())) {
                 var layout = LayoutPersistence.loadWindowLayoutFromFile(layoutFile().toFile());
                 if (layout != null) {
                     DockingState.restoreWindowLayout(this, layout);
+                    return true;
                 }
             }
         } catch (Throwable ex) {
             // A stale layout file must never stop the window from opening.
         }
+        return false;
     }
 
     private void saveLayout() {
@@ -701,14 +724,92 @@ public final class StudioFrame extends JFrame implements ChromeActions {
         // The canvas is docked first, so the side panels split around it in the
         // order users expect: resources left, inspector right, canvas centre.
         Docking.dock("canvas", this);
-        Docking.dock("resources", "canvas", DockingRegion.WEST, 0.18);
-        Docking.dock("inspector", "canvas", DockingRegion.EAST, 0.23);
-        Docking.dock("structure", "resources", DockingRegion.SOUTH, 0.35);
-        Docking.dock("items", "structure", DockingRegion.SOUTH, 0.55);
+        Docking.dock("resources", "canvas", DockingRegion.WEST, 0.2);
+        Docking.dock("inspector", "canvas", DockingRegion.EAST, 0.34);
+        Docking.dock("structure", "resources", DockingRegion.SOUTH, 0.45);
+        Docking.dock("items", "structure", DockingRegion.SOUTH, 0.54);
         Docking.dock("problems", "canvas", DockingRegion.SOUTH, 0.25);
         Docking.dock("xml", "problems", DockingRegion.CENTER);
         Docking.dock("mcp", "xml", DockingRegion.CENTER);
         Docking.dock("variables", "inspector", DockingRegion.SOUTH, 0.4);
+    }
+
+    /**
+     * ModernDocking anchors panels in a tree whose splits do not always take
+     * the requested proportions, and its minimum sizes can squeeze the Items
+     * tree to nothing. Once the window is laid out, set the default splits
+     * explicitly by the dockables they contain. Restored layouts are left
+     * alone so a user's dragged dividers survive a restart.
+     */
+    private void applyDefaultSplits() {
+        applyDefaultSplits(getContentPane());
+        revalidate();
+        repaint();
+    }
+
+    private static void applyDefaultSplits(java.awt.Component component) {
+        if (!(component instanceof java.awt.Container container)) {
+            return;
+        }
+        for (java.awt.Component child : container.getComponents()) {
+            if (child instanceof javax.swing.JSplitPane split) {
+                applyDefaultSplits(split.getLeftComponent());
+                applyDefaultSplits(split.getRightComponent());
+                java.util.Set<String> left = dockableIds(split.getLeftComponent());
+                java.util.Set<String> right = dockableIds(split.getRightComponent());
+                double fraction = defaultSplitFraction(split.getOrientation(), left, right);
+                if (fraction > 0) {
+                    split.setResizeWeight(fraction);
+                    split.setDividerLocation(fraction);
+                }
+            } else {
+                applyDefaultSplits(child);
+            }
+        }
+    }
+
+    private static java.util.Set<String> dockableIds(java.awt.Component component) {
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        collectDockableIds(component, ids);
+        return ids;
+    }
+
+    private static void collectDockableIds(java.awt.Component component, java.util.Set<String> ids) {
+        if (component instanceof javax.swing.JComponent jComponent
+                && jComponent.getClientProperty("dockableId") instanceof String id) {
+            ids.add(id);
+        }
+        if (component instanceof java.awt.Container container) {
+            for (java.awt.Component child : container.getComponents()) {
+                collectDockableIds(child, ids);
+            }
+        }
+    }
+
+    private static double defaultSplitFraction(int orientation, java.util.Set<String> left,
+                                                java.util.Set<String> right) {
+        if (orientation == javax.swing.JSplitPane.HORIZONTAL_SPLIT) {
+            if (left.contains("resources") && right.contains("canvas")) {
+                return 0.20;
+            }
+            if (left.contains("canvas") && right.contains("inspector")) {
+                return 0.66;
+            }
+        } else {
+            if (left.contains("resources") && right.contains("structure")) {
+                return 0.45;
+            }
+            if (left.contains("structure") && right.contains("items")) {
+                return 0.54;
+            }
+            if (left.contains("canvas") && right.contains("problems")) {
+                return 0.75;
+            }
+            if (left.contains("inspector") && right.contains("variables")) {
+                return 0.60;
+            }
+        }
+        return -1;
     }
 
     @Override
@@ -721,6 +822,7 @@ public final class StudioFrame extends JFrame implements ChromeActions {
         dockDefaultLayout();
         revalidate();
         repaint();
+        SwingUtilities.invokeLater(this::applyDefaultSplits);
         studio.status("Panel layout reset");
     }
 
@@ -731,7 +833,7 @@ public final class StudioFrame extends JFrame implements ChromeActions {
 
     @Override
     public void browseDocumentation() {
-        new dev.zoroaster1x.vlcskin.app.dialog.DocumentationDialog(this).setVisible(true);
+        dev.zoroaster1x.vlcskin.app.dialog.DocumentationDialog.openTopic(this, null);
     }
 
     @Override
@@ -741,20 +843,13 @@ public final class StudioFrame extends JFrame implements ChromeActions {
 
     @Override
     public void openRecent(String path) {
-        studio.openFile(Path.of(path));
+        studio.openFile(Path.of(path), getContentPane());
     }
 
     @Override
     public void exit() {
-        if (studio.session().isDirty()) {
-            int choice = JOptionPane.showConfirmDialog(this, "Save changes before closing?", Version.NAME,
-                    JOptionPane.YES_NO_CANCEL_OPTION);
-            if (choice == JOptionPane.CANCEL_OPTION || choice == JOptionPane.CLOSED_OPTION) {
-                return;
-            }
-            if (choice == JOptionPane.YES_OPTION) {
-                studio.save();
-            }
+        if (!studio.confirmDiscard(this)) {
+            return;
         }
         var settings = studio.settings();
         settings.setWindowMaximized((getExtendedState() & MAXIMIZED_BOTH) == MAXIMIZED_BOTH);

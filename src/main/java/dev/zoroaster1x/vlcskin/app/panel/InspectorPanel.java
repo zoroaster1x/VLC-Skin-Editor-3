@@ -138,7 +138,10 @@ public final class InspectorPanel extends JPanel {
     }
 
     private void rebuildIfChanged(String key, Object target) {
-        if (key.equals(lastKey)) {
+        // A field commit from this form must not rebuild the form under the
+        // cursor. Any other session change (undo, canvas drag, MCP, nudge)
+        // rebuilds even for the same selection so values never go stale.
+        if (key.equals(lastKey) && studio.isInspectorEditing()) {
             return;
         }
         lastKey = key;
@@ -598,11 +601,17 @@ public final class InspectorPanel extends JPanel {
             SliderBackground background = new SliderBackground();
             background.setId(studio.session().index().uniqueUnnamed("Slider background"));
             background.setImage("none");
-            slider.setBackground(background);
-        } else if (!enabled) {
-            slider.setBackground(null);
+            studio.session().apply(dev.zoroaster1x.vlcskin.edit.ValueCommand
+                    .builder("Enable slider background")
+                    .step(() -> slider.setBackground(background), () -> slider.setBackground(null))
+                    .build());
+        } else if (!enabled && slider.getBackground() != null) {
+            SliderBackground previous = slider.getBackground();
+            studio.session().apply(dev.zoroaster1x.vlcskin.edit.ValueCommand
+                    .builder("Disable slider background")
+                    .step(() -> slider.setBackground(null), () -> slider.setBackground(previous))
+                    .build());
         }
-        studio.session().fireChanged();
         forceRefresh();
     }
 

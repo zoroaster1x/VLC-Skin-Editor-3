@@ -59,7 +59,11 @@ final class WelcomeCard extends JPanel {
         JPanel actions = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 6));
         actions.setOpaque(false);
         actions.setAlignmentX(LEFT_ALIGNMENT);
-        actions.add(button(Messages.get("WELCOME_NEW", "New skin"), "new", e -> studio.newSkin()));
+        actions.add(button(Messages.get("WELCOME_NEW", "New skin"), "new", e -> {
+            if (studio.confirmDiscard(this)) {
+                studio.newSkin();
+            }
+        }));
         actions.add(button(Messages.get("WELCOME_OPEN", "Open skin"), "open", e -> studio.openDialog(this)));
         actions.add(button(Messages.get("APP_WELCOME_EXAMPLES", "Examples"), "layers", e -> showExamples()));
         actions.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
@@ -218,6 +222,9 @@ final class WelcomeCard extends JPanel {
         row.add(texts, BorderLayout.CENTER);
         JButton create = new JButton(Messages.get("APP_WELCOME_CREATE", "Create"));
         create.addActionListener(e -> {
+            if (!studio.confirmDiscard(this)) {
+                return;
+            }
             Path folder = exampleFolder(studio.settings(), example.id());
             var outcome = studio.service().createExample(example.id(), folder.toString());
             if (outcome.error()) {
@@ -259,6 +266,9 @@ final class WelcomeCard extends JPanel {
         for (ExampleSkins.Example example : ExampleSkins.catalog()) {
             javax.swing.JMenuItem item = new javax.swing.JMenuItem(example.name());
             item.addActionListener(e -> {
+                if (!studio.confirmDiscard(this)) {
+                    return;
+                }
                 Path folder = exampleFolder(studio.settings(), example.id());
                 var outcome = studio.service().createExample(example.id(), folder.toString());
                 if (outcome.error()) {
@@ -281,7 +291,7 @@ final class WelcomeCard extends JPanel {
             link.addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseClicked(MouseEvent e) {
-                    studio.openFile(Path.of(file));
+                    studio.openFile(Path.of(file), WelcomeCard.this);
                 }
             });
             recentPanel.add(link);

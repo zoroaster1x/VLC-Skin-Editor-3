@@ -42,6 +42,21 @@ public final class CommandStack {
         return cursor > 0 ? commands.get(cursor - 1) : null;
     }
 
+    /**
+     * An opaque marker for the current history position, used to tell whether
+     * undo or redo returned to a saved state. Null means the empty history.
+     */
+    public Object stateMarker() {
+        return cursor > 0 ? commands.get(cursor - 1) : null;
+    }
+
+    /**
+     * True when the cursor points at the given marker.
+     */
+    public boolean atMarker(Object marker) {
+        return marker == null ? cursor == 0 : cursor > 0 && commands.get(cursor - 1) == marker;
+    }
+
     public String undoDescription() {
         return cursor > 0 ? commands.get(cursor - 1).description() : null;
     }

@@ -292,6 +292,7 @@ public final class EditorControl {
             return ToolOutcome.error(message.toString());
         }
         session().replace(result.theme(), session().file(), result.issues());
+        session().touch();
         return ToolOutcome.text("Applied the XML", service.documentInfo());
     }
 
@@ -332,17 +333,13 @@ public final class EditorControl {
                 return ToolOutcome.error("Save the skin first so VLC has a theme to open");
             }
             service.save(session().file().toString());
-            Path archive = Files.createTempFile(session().file().getFileName().toString().replaceAll("\\.[^.]+$", ""),
-                    ".vlt");
-            dev.zoroaster1x.vlcskin.format.VltCodec.write(session().theme(), session().file(), archive);
-            Path installed = VlcFinder.install(archive);
-            Files.deleteIfExists(archive);
+            Path installed = VlcFinder.installTheme(session().theme(), session().file());
             VlcFinder.launch(installed);
             return ToolOutcome.text("VLC started with " + installed.getFileName()
                     + "\nCommand: " + VlcFinder.describeLaunch(installed));
         } catch (Exception ex) {
             return ToolOutcome.error("Could not start VLC: " + ex.getMessage()
-                    + "\nTry: " + VlcFinder.describeLaunch(Path.of("theme.vlt")));
+                    + "\nTry: " + VlcFinder.describeLaunch(VlcFinder.skinsFolder().resolve("theme.vlt")));
         }
     }
 

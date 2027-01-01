@@ -43,6 +43,34 @@ class EditorSessionTest {
     }
 
     @Test
+    void undoBackToTheSavedStateClearsDirtyAndRedoMakesItDirtyAgain(@TempDir Path folder) throws Exception {
+        Path theme = ExampleSkins.create(folder, ExampleSkins.NEON);
+        EditorSession session = EditorSession.open(theme);
+        Item play = session.index().findItem("play_btn");
+        assertThat(session.isDirty()).isFalse();
+        session.nudge(play, 1, 0);
+        assertThat(session.isDirty()).isTrue();
+        session.undo();
+        assertThat(session.isDirty()).isFalse();
+        session.redo();
+        assertThat(session.isDirty()).isTrue();
+        session.save();
+        assertThat(session.isDirty()).isFalse();
+    }
+
+    @Test
+    void extendingANudgeStillNotifiesListeners(@TempDir Path folder) throws Exception {
+        Path theme = ExampleSkins.create(folder, ExampleSkins.NEON);
+        EditorSession session = EditorSession.open(theme);
+        Item play = session.index().findItem("play_btn");
+        int[] notifications = {0};
+        session.addListener(() -> notifications[0]++);
+        session.nudge(play, 1, 0);
+        session.nudge(play, 1, 0);
+        assertThat(notifications[0]).isEqualTo(2);
+    }
+
+    @Test
     void revisionTracksChanges(@TempDir Path folder) throws Exception {
         Path theme = ExampleSkins.create(folder, ExampleSkins.NEON);
         EditorSession session = EditorSession.open(theme);

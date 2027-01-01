@@ -29,6 +29,7 @@ public final class EditorSession {
     private SkinTheme theme;
     private Path file;
     private volatile boolean dirty;
+    private Object cleanMarker;
     private List<ParseIssue> issues = List.of();
     private SkinIndex index;
     private ImageStore images;
@@ -89,7 +90,6 @@ public final class EditorSession {
 
     private EditorSession(SkinTheme theme, Path file) {
         rebuild(theme, file);
-        history.addListener(this::fireChanged);
     }
 
     /**
@@ -116,6 +116,7 @@ public final class EditorSession {
             }
         }
         session.dirty = false;
+        session.cleanMarker = session.history.stateMarker();
         return session;
     }
 
@@ -123,6 +124,7 @@ public final class EditorSession {
         EditorSession session = new EditorSession(theme, file);
         session.issues = List.of();
         session.dirty = false;
+        session.cleanMarker = session.history.stateMarker();
         session.selectFirstLayout();
         return session;
     }
@@ -237,17 +239,20 @@ public final class EditorSession {
      */
     public void touch() {
         dirty = true;
+        cleanMarker = new Object();
         fireChanged();
     }
 
     public void undo() {
         history.undo();
-        dirty = true;
+        dirty = !history.atMarker(cleanMarker);
+        fireChanged();
     }
 
     public void redo() {
         history.redo();
-        dirty = true;
+        dirty = !history.atMarker(cleanMarker);
+        fireChanged();
     }
 
     /**
@@ -258,6 +263,8 @@ public final class EditorSession {
         Object previous = history.current();
         if (previous instanceof NudgeCommand nudge && nudge.target() == item) {
             nudge.extend(dx, dy, item);
+            dirty = true;
+            fireChanged();
             return;
         }
         NudgeCommand command = new NudgeCommand(item, dx, dy);
@@ -328,6 +335,7 @@ public final class EditorSession {
             rebuild(theme, target.toAbsolutePath());
         }
         dirty = false;
+        cleanMarker = history.stateMarker();
         fireChanged();
     }
 
@@ -341,6 +349,7 @@ public final class EditorSession {
         selection.clearItem();
         history.clear();
         dirty = false;
+        cleanMarker = history.stateMarker();
         fireChanged();
     }
 

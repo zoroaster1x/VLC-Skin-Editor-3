@@ -179,6 +179,7 @@ public final class CanvasPanel extends JPanel {
             if (zoom != studio.settings().getCanvasZoom()) {
                 studio.settings().setCanvasZoom(zoom);
                 refresh();
+                studio.session().fireChanged();
             }
         });
         JButton fit = new JButton(Messages.get("APP_CANVAS_FIT", "Fit"),
@@ -466,6 +467,7 @@ public final class CanvasPanel extends JPanel {
                 zoom = Math.max(1, Math.min(16, zoom + (e.getWheelRotation() < 0 ? 1 : -1)));
                 studio.settings().setCanvasZoom(zoom);
                 refresh();
+                studio.session().fireChanged();
             }
         };
         surface.addMouseListener(adapter);
@@ -671,16 +673,19 @@ public final class CanvasPanel extends JPanel {
                         Math.max(1, extent.height - 40) / Math.max(1, layout.getHeight()))));
         studio.settings().setCanvasZoom(zoom);
         refresh();
+        studio.session().fireChanged();
     }
 
     public void zoomIn() {
         studio.settings().setCanvasZoom(Math.min(16, studio.settings().getCanvasZoom() + 1));
         refresh();
+        studio.session().fireChanged();
     }
 
     public void zoomOut() {
         studio.settings().setCanvasZoom(Math.max(1, studio.settings().getCanvasZoom() - 1));
         refresh();
+        studio.session().fireChanged();
     }
 
     public JPanel canvasComponent() {

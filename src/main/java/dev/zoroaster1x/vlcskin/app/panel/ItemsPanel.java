@@ -129,6 +129,10 @@ public final class ItemsPanel extends AbstractTreePanel {
             var outcome = studio.service().addItem("Slider", null, null, selected.getId(), null, null, null);
             if (outcome.error()) {
                 studio.error(outcome.text());
+            } else if (studio.session().index().findItem(selected.getId()) instanceof
+                    dev.zoroaster1x.vlcskin.model.item.PlaytreeItem playtree
+                    && playtree.getSlider() != null) {
+                studio.session().selection().selectItem(playtree.getSlider().getId());
             }
             studio.session().fireChanged();
             return;
@@ -136,6 +140,9 @@ public final class ItemsPanel extends AbstractTreePanel {
         var outcome = studio.service().addItem(type.displayName(), null, null, parentId, 10, 10, null);
         if (outcome.error()) {
             studio.error(outcome.text());
+        } else if (outcome.structured() instanceof java.util.Map<?, ?> map
+                && map.get("id") instanceof String newId) {
+            studio.session().selection().selectItem(newId);
         }
         studio.session().fireChanged();
     }
