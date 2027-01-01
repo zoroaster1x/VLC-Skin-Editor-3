@@ -46,7 +46,28 @@ public final class SkinStudioCli implements Callable<Integer> {
                     parseResult.hasMatchedOption("--verbose") || parseResult.hasMatchedOption("-v"));
             return new picocli.CommandLine.RunLast().execute(parseResult);
         });
+        cli.setExecutionExceptionHandler((ex, commandLine, parseResult) -> {
+            System.err.println("Error: " + userMessage(ex));
+            if (parseResult.hasMatchedOption("--verbose") || parseResult.hasMatchedOption("-v")) {
+                ex.printStackTrace();
+            }
+            return 1;
+        });
         return cli;
+    }
+
+    private static String userMessage(Exception ex) {
+        if (ex instanceof java.nio.file.NoSuchFileException missing) {
+            return "No such file: " + missing.getFile();
+        }
+        if (ex instanceof java.nio.file.AccessDeniedException denied) {
+            return "Permission denied: " + denied.getFile();
+        }
+        if (ex instanceof java.nio.file.FileAlreadyExistsException exists) {
+            return "File already exists: " + exists.getFile();
+        }
+        String message = ex.getMessage();
+        return message == null || message.isBlank() ? ex.getClass().getSimpleName() : message;
     }
 
     public static void main(String[] args) {

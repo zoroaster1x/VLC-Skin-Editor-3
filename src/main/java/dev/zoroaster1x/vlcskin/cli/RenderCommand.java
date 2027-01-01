@@ -52,8 +52,14 @@ public final class RenderCommand implements Callable<Integer> {
             return 1;
         }
         long rendered = System.nanoTime();
+        if (out.toAbsolutePath().getParent() != null) {
+            Files.createDirectories(out.toAbsolutePath().getParent());
+        }
         Files.write(out, outcome.png());
         if (json != null) {
+            if (json.toAbsolutePath().getParent() != null) {
+                Files.createDirectories(json.toAbsolutePath().getParent());
+            }
             Files.writeString(json, Json.write(outcome.structured()));
         }
         @SuppressWarnings("unchecked")

@@ -41,6 +41,27 @@ class KeymapTest {
     }
 
     @Test
+    void macDefaultsUseCommandAndBackspace() {
+        String original = System.getProperty("os.name");
+        try {
+            System.setProperty("os.name", "Mac OS X");
+            Map<String, String> keys = new LinkedHashMap<>();
+            assertThat(Keymap.stroke(keys, "file.save")).isEqualTo("meta S");
+            assertThat(Keymap.keyStroke(keys, "file.save")).isEqualTo(KeyStroke.getKeyStroke("meta S"));
+            assertThat(Keymap.describe(Keymap.stroke(keys, "file.save"))).isEqualTo("Cmd+S");
+            assertThat(Keymap.stroke(keys, "edit.delete")).isEqualTo("BACK_SPACE");
+            Keymap.set(keys, "file.save", "command S");
+            assertThat(keys).as("a Mac default is not stored as an override").doesNotContainKey("file.save");
+        } finally {
+            if (original == null) {
+                System.clearProperty("os.name");
+            } else {
+                System.setProperty("os.name", original);
+            }
+        }
+    }
+
+    @Test
     void everyBindingHasADefault() {
         for (Keymap.Binding binding : Keymap.BINDINGS) {
             assertThat(binding.id()).isNotBlank();

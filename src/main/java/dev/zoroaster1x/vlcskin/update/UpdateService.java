@@ -368,7 +368,8 @@ public final class UpdateService {
             new ProcessBuilder("cmd.exe", "/c", helper.toString(),
                     Long.toString(ProcessHandle.current().pid()),
                     verifiedJar.toAbsolutePath().toString(),
-                    absoluteTarget.toString()).start();
+                    absoluteTarget.toString(),
+                    restartJava()).start();
             return new InstallResult(absoluteTarget, true, helper);
         }
         Path temp = absoluteTarget.resolveSibling(absoluteTarget.getFileName() + ".new");
@@ -395,9 +396,12 @@ public final class UpdateService {
     static String windowsHelper() {
         return "@echo off\r\n"
                 + "setlocal\r\n"
+                + "if not defined WAITS set WAITS=0\r\n"
                 + ":wait\r\n"
                 + "tasklist /FI \"PID eq %~1\" | find \"%~1\" >NUL\r\n"
                 + "if errorlevel 1 goto replace\r\n"
+                + "set /a WAITS+=1\r\n"
+                + "if %WAITS% GEQ 120 goto giveup\r\n"
                 + "ping -n 2 127.0.0.1 >NUL\r\n"
                 + "goto wait\r\n"
                 + ":replace\r\n"
@@ -410,8 +414,25 @@ public final class UpdateService {
                 + ":giveup\r\n"
                 + "exit /b 1\r\n"
                 + ":restart\r\n"
-                + "start \"\" javaw -jar \"%~3\"\r\n"
+                + "start \"\" \"%~4\" -jar \"%~3\"\r\n"
                 + "del \"%~f0\"\r\n";
+    }
+
+    /**
+     * The Java launcher to restart with, taken from the running JVM so a
+     * JRE that is only in JAVA_HOME still works.
+     */
+    private static String restartJava() {
+        Path home = Path.of(System.getProperty("java.home", ""));
+        Path javaw = home.resolve("bin").resolve("javaw.exe");
+        if (Files.isRegularFile(javaw)) {
+            return javaw.toString();
+        }
+        Path java = home.resolve("bin").resolve("java.exe");
+        if (Files.isRegularFile(java)) {
+            return java.toString();
+        }
+        return "javaw";
     }
 
     /**

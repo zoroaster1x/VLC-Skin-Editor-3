@@ -165,8 +165,9 @@ class UpdateServiceTest {
         String helper = UpdateService.windowsHelper();
         assertThat(helper).contains("tasklist");
         assertThat(helper).contains("move /Y");
-        assertThat(helper).contains("javaw -jar");
-        assertThat(helper).contains("%~1").contains("%~2").contains("%~3");
+        assertThat(helper).contains("\"%~4\" -jar");
+        assertThat(helper).contains("%~1").contains("%~2").contains("%~3").contains("%~4");
+        assertThat(helper).contains("WAITS").contains("GEQ 120");
     }
 
     private static byte[] zipWith(String name, byte[] bytes) throws IOException {

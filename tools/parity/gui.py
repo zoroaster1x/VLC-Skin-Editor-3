@@ -160,7 +160,19 @@ class Gui:
 
     def shot(self, title, output, root=False):
         if root:
-            command = self.import_cmd + ["-window", "root", output]
+            # ImageMagick 7 no longer accepts the literal name "root"; resolve
+            # the root window id first. Under mutter headless a root grab can
+            # be black, so prefer capturing the client window id when possible.
+            info = subprocess.run(["xwininfo", "-root"], capture_output=True, text=True,
+                                  timeout=10, env=self.env()).stdout
+            root_id = None
+            for line in info.splitlines():
+                if line.strip().startswith("Window id:"):
+                    root_id = line.split()[3]
+                    break
+            if not root_id:
+                raise SystemExit("could not resolve the root window id")
+            command = self.import_cmd + ["-window", root_id, output]
         else:
             window_id, _ = self.wait_for(title, timeout=5)
             command = self.import_cmd + ["-window", str(window_id), output]

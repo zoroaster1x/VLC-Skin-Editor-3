@@ -65,7 +65,22 @@ public final class Keymap {
         if (keys != null && keys.containsKey(id)) {
             return keys.get(id);
         }
-        return defaultStroke(id);
+        return platformStroke(defaultStroke(id));
+    }
+
+    /**
+     * The default for this platform: Cmd on macOS, Backspace for Delete on a
+     * Mac keyboard, and the stored control strokes everywhere else.
+     */
+    private static String platformStroke(String stroke) {
+        if (stroke == null || !Platform.isMac()) {
+            return stroke;
+        }
+        String mapped = stroke.replaceAll("\\bcontrol\\b", "meta");
+        if ("DELETE".equals(mapped)) {
+            return "BACK_SPACE";
+        }
+        return mapped;
     }
 
     public static KeyStroke keyStroke(Map<String, String> keys, String id) {
@@ -82,7 +97,7 @@ public final class Keymap {
             keys.put(id, "");
             return;
         }
-        if (normalize(defaultStroke(id)).equals(normalized)) {
+        if (normalize(platformStroke(defaultStroke(id))).equals(normalized)) {
             keys.remove(id);
         } else {
             keys.put(id, normalized);
@@ -160,8 +175,11 @@ public final class Keymap {
         if ((modifiers & InputEvent.SHIFT_DOWN_MASK) != 0) {
             label.append("Shift+");
         }
-        if ((modifiers & macShortcutMask()) != 0) {
-            label.append(Platform.isMac() ? "Cmd+" : "Ctrl+");
+        if ((modifiers & InputEvent.CTRL_DOWN_MASK) != 0) {
+            label.append("Ctrl+");
+        }
+        if ((modifiers & InputEvent.META_DOWN_MASK) != 0) {
+            label.append(Platform.isMac() ? "Cmd+" : "Meta+");
         }
         if ((modifiers & InputEvent.ALT_DOWN_MASK) != 0) {
             label.append("Alt+");
@@ -180,10 +198,6 @@ public final class Keymap {
      */
     public static Map<String, String> copyOf(Map<String, String> keys) {
         return keys == null ? Map.of() : new LinkedHashMap<>(keys);
-    }
-
-    private static int macShortcutMask() {
-        return Platform.isMac() ? InputEvent.META_DOWN_MASK : InputEvent.CTRL_DOWN_MASK;
     }
 
 }

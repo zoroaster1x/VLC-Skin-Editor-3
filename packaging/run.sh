@@ -10,7 +10,6 @@ set -u
 
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 1
 JAR="$DIR/vlc-skin-studio.jar"
-cd "$DIR" || exit 1
 
 KERNEL=$(uname -s 2>/dev/null || printf 'unknown')
 MACHINE=$(uname -m 2>/dev/null || printf 'unknown')

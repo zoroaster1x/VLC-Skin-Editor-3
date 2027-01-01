@@ -3,16 +3,18 @@
 # and runs that. The snapshot matters: Gradle rewrites the jar in place, and a
 # running JVM that loads a class lazily from a truncated jar dies with
 # ClassNotFoundException. The snapshot means builds can run while the app is up.
+# Relative file arguments resolve against the caller's working directory, not
+# the repository, so ./run.sh render theme.xml works from anywhere.
 # Usage: ./run.sh [gui|mcp|tui|render|validate|inspect|new|vlt|examples] [args...]
 set -euo pipefail
-cd "$(dirname "$0")"
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
-JAR="build/libs/vlc-skin-studio.jar"
+JAR="$ROOT/build/libs/vlc-skin-studio.jar"
 if [ ! -f "$JAR" ] || [ "${REBUILD:-0}" = "1" ]; then
-  ./gradlew shadowJar -q
+  (cd "$ROOT" && ./gradlew shadowJar -q)
 fi
 
-RUN_DIR="build/run"
+RUN_DIR="$ROOT/build/run"
 RUN_JAR="$RUN_DIR/vlc-skin-studio.jar"
 mkdir -p "$RUN_DIR"
 cp -f "$JAR" "$RUN_JAR.tmp"

@@ -24,7 +24,7 @@ public final class InspectCommand implements Callable<Integer> {
     @Override
     public Integer call() throws Exception {
         EditorService service = new EditorService(EditorSession.open(skin));
-        System.out.println(Json.write(service.documentInfo()));
+        System.out.println(pretty ? Json.writePretty(service.documentInfo()) : Json.write(service.documentInfo()));
         return 0;
     }
 }
