@@ -81,6 +81,14 @@ public final class ThemeSettingsDialog extends JDialog {
         setContentPane(content);
         pack();
         setLocationRelativeTo(null);
+        getRootPane().getInputMap(javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW)
+                .put(javax.swing.KeyStroke.getKeyStroke("ESCAPE"), "close");
+        getRootPane().getActionMap().put("close", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                dispose();
+            }
+        });
     }
 
     private JTextField field(String value) {

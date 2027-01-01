@@ -6,18 +6,22 @@ import dev.zoroaster1x.vlcskin.app.theme.ThemeManager;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.event.ActionEvent;
 import java.util.function.Consumer;
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.KeyStroke;
+import net.miginfocom.swing.MigLayout;
 
 /**
  * Preferences: theme, language, interface scale, checkerboard, toolbar and the
@@ -35,9 +39,9 @@ public final class PreferencesDialog extends JDialog {
 
     public PreferencesDialog(Studio studio, Consumer<Boolean> toolbarToggle, Runnable keymapChanged) {
         super((java.awt.Frame) null, Messages.get("MENU_EDIT_PREFS", "Preferences"), true);
-        JPanel content = new JPanel();
-        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
-        content.setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
+        JPanel content = new JPanel(new MigLayout("insets 16, fillx, wrap 2",
+                "[right,pref!]12[grow,fill]", ""));
+        content.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
 
         JComboBox<String> themeBox = new JComboBox<>();
         for (ThemeManager.Theme theme : ThemeManager.themes().values()) {
@@ -75,9 +79,9 @@ public final class PreferencesDialog extends JDialog {
                 "Show tool calls in the status bar"), studio.settings().isShowToolCalls());
         JTextField mcpCommand = new JTextField(mcpCommand());
         mcpCommand.setEditable(false);
-        mcpCommand.setToolTipText(Messages.get("APP_PREFS_MCP_COMMAND_TIP",
-                "Point your AI client at this command. OpenCode config: mcp.servers.vlc-skin-studio "
-                        + "with type local and this command array plus the mcp argument."));
+        mcpCommand.setColumns(22);
+        mcpCommand.setCaretPosition(0);
+        mcpCommand.setToolTipText(mcpCommand.getText());
         JLabel mcpStatus = new JLabel(mcpStatusText());
         JButton copyCommand = new JButton(Messages.get("APP_PREFS_MCP_COPY", "Copy command"));
         copyCommand.addActionListener(e -> {
@@ -91,44 +95,43 @@ public final class PreferencesDialog extends JDialog {
                 studio.settings().getFontScale(), 75, 200, 25));
         JButton keys = new JButton(Messages.get("APP_PREFS_KEYS_BUTTON", "Keyboard shortcuts..."));
 
-        content.add(row(Messages.get("WIN_PREFS_LAF_L", "Look and feel"), themeBox));
-        content.add(row(Messages.get("WIN_PREFS_LANG_L", "Language"), languageBox));
-        content.add(row(Messages.get("APP_PREFS_FONT_SCALE", "Interface size"), fontScale));
-        content.add(row(Messages.get("APP_PREFS_KEYS", "Keys"), keys));
-        content.add(row(Messages.get("APP_PREFS_CANVAS_BG", "Canvas background"), backgroundBox));
-        content.add(Box.createVerticalStrut(8));
-        content.add(checkerboard);
-        content.add(showToolbar);
-        content.add(Box.createVerticalStrut(6));
+        content.add(new JLabel(Messages.get("WIN_PREFS_LAF_L", "Look and feel")));
+        content.add(themeBox, "w 260!");
+        content.add(new JLabel(Messages.get("WIN_PREFS_LANG_L", "Language")));
+        content.add(languageBox, "w 260!");
+        content.add(new JLabel(Messages.get("APP_PREFS_FONT_SCALE", "Interface size")));
+        content.add(fontScale, "w 96!");
+        content.add(new JLabel(Messages.get("APP_PREFS_KEYS", "Keys")));
+        content.add(keys, "w 220!");
+        content.add(new JLabel(Messages.get("APP_PREFS_CANVAS_BG", "Canvas background")));
+        content.add(backgroundBox, "w 260!");
+        content.add(checkerboard, "span 2, alignx left, gapleft 0");
+        content.add(showToolbar, "span 2, alignx left, gapleft 0, gaptop 2");
+
         JLabel mcpTitle = new JLabel(Messages.get("APP_PREFS_MCP_TITLE", "AI and MCP"));
         mcpTitle.setFont(mcpTitle.getFont().deriveFont(java.awt.Font.BOLD));
-        content.add(mcpTitle);
-        content.add(mcpEnabled);
-        content.add(showToolCalls);
-        JPanel commandRow = new JPanel(new java.awt.BorderLayout(6, 0));
-        commandRow.add(mcpCommand, java.awt.BorderLayout.CENTER);
-        JPanel commandButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        content.add(mcpTitle, "span 2, alignx left, gapleft 0, gaptop 12");
+        content.add(mcpEnabled, "span 2, alignx left, gapleft 0, gaptop 4");
+        content.add(showToolCalls, "span 2, alignx left, gapleft 0");
+
+        JPanel commandRow = new JPanel(new BorderLayout(6, 0));
+        commandRow.add(mcpCommand, BorderLayout.CENTER);
+        JPanel commandButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
         commandButtons.add(copyCommand);
         commandButtons.add(refreshStatus);
-        commandRow.add(commandButtons, java.awt.BorderLayout.EAST);
-        content.add(commandRow);
-        JLabel mcpNote = new JLabel(Messages.get("APP_PREFS_MCP_NOTE",
+        commandRow.add(commandButtons, BorderLayout.EAST);
+        content.add(new JLabel(Messages.get("APP_PREFS_MCP_COMMAND", "Command")));
+        content.add(commandRow, "growx");
+        content.add(mcpStatus, "span 2, alignx left, gapleft 0");
+        JTextArea mcpNote = note(Messages.get("APP_PREFS_MCP_NOTE",
                 "<html><span>The server edits a skin file; this window does not share its session, so save "
                         + "here before the AI reads and open the file again after it writes. Its activity is "
                         + "logged with timestamps in the MCP panel and in the cache mcp.log.</span></html>"));
-        mcpNote.setForeground(javax.swing.UIManager.getColor("Label.disabledForeground"));
-        content.add(mcpNote);
-        JPanel statusRow = new JPanel(new java.awt.BorderLayout(6, 0));
-        statusRow.add(mcpStatus, java.awt.BorderLayout.CENTER);
-        content.add(statusRow);
-        content.add(Box.createVerticalStrut(6));
-        JLabel note = new JLabel(Messages.get("APP_PREFS_NOTE",
-                "<html><span>Menu and dialog labels use the original "
-                        + "editor translations where one exists; newer panels stay in English until translated. "
-                        + "Interface size scales every panel and dialog without a restart.</span></html>"));
-        note.setForeground(javax.swing.UIManager.getColor("Label.disabledForeground"));
-        content.add(note);
-        content.add(Box.createVerticalStrut(10));
+        content.add(mcpNote, "span 2, growx, gapleft 0, gaptop 4");
+        JTextArea footerNote = note(Messages.get("APP_PREFS_NOTE",
+                "<html><span>Interface size scales every panel and dialog without a restart.</span></html>"));
+        content.add(footerNote, "span 2, growx, gapleft 0");
+        content.add(new JLabel(" "), "span 2, height 4!");
 
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         JButton cancel = new JButton(Messages.get("BUTTON_CANCEL", "Cancel"));
@@ -180,19 +183,80 @@ public final class PreferencesDialog extends JDialog {
         });
         footer.add(cancel);
         footer.add(ok);
-        content.add(footer);
+        content.add(footer, "span 2, growx, gaptop 10");
 
         setContentPane(content);
         pack();
         setLocationRelativeTo(null);
+        getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+                .put(KeyStroke.getKeyStroke("ESCAPE"), "close");
+        getRootPane().getActionMap().put("close", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                dispose();
+            }
+        });
     }
 
-    private JPanel row(String label, javax.swing.JComponent field) {
-        JPanel row = new JPanel(new BorderLayout(8, 0));
-        JLabel name = new JLabel(label);
-        row.add(name, BorderLayout.WEST);
-        row.add(field, BorderLayout.CENTER);
-        return row;
+    private static JTextArea note(String text) {
+        WrapNote area = new WrapNote(text.replaceAll("<[^>]+>", ""));
+        return area;
+    }
+
+    /**
+     * A note that wraps with the dialog width so the dialog stays a sensible
+     * width instead of stretching to the longest sentence.
+     */
+    private static final class WrapNote extends JTextArea implements javax.swing.Scrollable {
+        WrapNote(String text) {
+            super(text);
+            setEditable(false);
+            setFocusable(false);
+            setOpaque(false);
+            setBorder(null);
+            setLineWrap(true);
+            setWrapStyleWord(true);
+            setColumns(58);
+            setRows(1);
+            setFont(javax.swing.UIManager.getFont("Label.font"));
+            setForeground(javax.swing.UIManager.getColor("Label.disabledForeground"));
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            int width = getWidth();
+            if (width <= 0) {
+                width = getParent() == null ? 460 : Math.max(240, getParent().getWidth() - 32);
+            }
+            setSize(width, Integer.MAX_VALUE);
+            Dimension size = super.getPreferredSize();
+            return new Dimension(width, Math.max(size.height, getFontMetrics(getFont()).getHeight()));
+        }
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(java.awt.Rectangle visible, int orientation, int direction) {
+            return 16;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(java.awt.Rectangle visible, int orientation, int direction) {
+            return 64;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
     }
 
     /**

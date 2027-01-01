@@ -240,7 +240,9 @@ public final class DocumentationPanel extends JPanel {
         for (DocumentationSearch.Hit hit : hits) {
             listModel.addElement(hit);
         }
-        status.setText(Messages.format("APP_DOCS_RESULTS", "%s matches", hits.size()));
+        status.setText(hits.size() == 1
+                ? Messages.get("APP_DOCS_RESULT_ONE", "1 match")
+                : Messages.format("APP_DOCS_RESULTS", "%s matches", hits.size()));
         searchHint.setText(searchSummary(text, hits.size()));
     }
 
@@ -248,6 +250,10 @@ public final class DocumentationPanel extends JPanel {
         if (count == 0) {
             return Messages.format("APP_DOCS_NO_RESULTS",
                     "Nothing for \"%s\". Try a single word such as button, slider or layout.", query);
+        }
+        if (count == 1) {
+            return Messages.format("APP_DOCS_RESULT_HINT_ONE",
+                    "1 result for \"%s\", ranked by title, heading and text.", query);
         }
         return Messages.format("APP_DOCS_RESULTS_HINT",
                 "%s results for \"%s\", ranked by title, heading and text.", count, query);
@@ -357,16 +363,30 @@ public final class DocumentationPanel extends JPanel {
                                                                boolean selected, boolean focused) {
             JLabel label = (JLabel) super.getListCellRendererComponent(list, value, index, selected, focused);
             if (value instanceof DocumentationBundle.Topic topic) {
-                label.setText("<html><b>" + mark(topic.title()) + "</b><br><span style='font-size:9px'>"
-                        + escape(topic.section()) + "</span></html>");
+                label.setText(cell("<b>" + mark(topic.title()) + "</b><br><span style='font-size:9px'>"
+                        + escape(topic.section()) + "</span>"));
             } else if (value instanceof DocumentationSearch.Hit hit) {
                 String path = pathText(hit);
-                label.setText("<html><b>" + mark(hit.topic().title()) + "</b>"
+                label.setText(cell("<b>" + mark(hit.topic().title()) + "</b>"
                         + "<br><span style='font-size:9px;color:gray'>" + escape(path) + "</span>"
-                        + "<br><span style='font-size:10px'>" + mark(hit.snippet()) + "</span></html>");
+                        + "<br><span style='font-size:10px'>" + mark(hit.snippet()) + "</span>"));
             }
             label.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
             return label;
+        }
+
+        /**
+         * Wraps the rich text in a table sized to the list width, so long
+         * snippet lines wrap instead of forcing a horizontal scrollbar.
+         */
+        private String cell(String inner) {
+            int width = resultList.getWidth();
+            if (width <= 40) {
+                width = 320;
+            }
+            width = Math.max(140, width - 34);
+            return "<html><table width='" + width + "' cellspacing='0' cellpadding='0'><tr><td>"
+                    + inner + "</td></tr></table></html>";
         }
 
         private static String pathText(DocumentationSearch.Hit hit) {
