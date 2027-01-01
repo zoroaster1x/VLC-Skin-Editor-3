@@ -52,14 +52,14 @@ the user's IDE.
   cannot be undone is a trap.
 * **Hand drawn vector icons** so the tool has no borrowed icon-set look and the
   icons follow the theme at paint time.
-* **Empty state is a start card, not a blank canvas**: new, open and the two
-  generated examples are one click away.
+* **Empty state is a start card, not a blank canvas**: new, open and the built in
+  examples are one click away.
 * **Problems panel next to the canvas** because validation feedback belongs
   where the work is, not in a modal.
 
 ## Anti-slop notes
 
 No gradients, no glow, no glassmorphism, no capsule badges, no fake stats, no
-AI sparkle icon (the AI panel uses a speech bubble). The word "seamless" does
-not appear in the UI. Numbers shown in the UI are real: sizes, counts, zoom,
-positions.
+AI sparkle icon and no AI chat panel: automation is MCP-only. The word
+"seamless" does not appear in the UI. Numbers shown in the UI are real:
+sizes, counts, zoom, positions.

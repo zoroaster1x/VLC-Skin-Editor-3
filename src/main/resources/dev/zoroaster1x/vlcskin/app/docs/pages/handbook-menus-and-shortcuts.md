@@ -90,6 +90,6 @@ Every menu entry, in plain language, followed by the keyboard shortcuts.
 
 Menu accelerators use the Command key instead of Control: Cmd+N, Cmd+O, Cmd+S, Cmd+Z, Cmd+Y, Cmd+D, Cmd+I, Cmd+G, Cmd+B, Cmd+= for Zoom in, Cmd+- for Zoom out, Cmd+Shift+V and Cmd+Shift+T. Delete item is Cmd+Backspace.
 
-The item nudges plus the Ctrl+=, Ctrl+-, Ctrl+0 bindings are literal Control key bindings on every platform, including macOS. The apple.laf.useScreenMenuBar property puts the menu bar at the top of the screen, as a Mac application normally has it.
+Every Control binding uses Command on macOS, including the item nudges, Cmd+=, Cmd+-, Cmd+0, Cmd+Shift+V and Cmd+Shift+T; Delete uses Backspace. The apple.laf.useScreenMenuBar property puts the menu bar at the top of the screen, as a Mac application normally has it.
 
 Next: [Step 1: prepare your artwork](step-1-prepare-artwork.md).

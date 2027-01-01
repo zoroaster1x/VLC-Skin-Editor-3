@@ -38,10 +38,14 @@ window.
 | `Ctrl+B` | Browse the theme gallery |
 | `Ctrl+I` | Skin settings |
 | `Ctrl+G` | Global variables |
-
-On macOS the defaults use Command instead of Ctrl, and Delete is Backspace.
-Every shortcut can be changed in Preferences > Keyboard shortcuts.
+| `Ctrl+Shift+V` | Export as VLT |
+| `Ctrl+Shift+T` | Test skin in VLC |
 | `F1` | Documentation |
+
+On macOS every Control binding above uses Command instead of Ctrl, and Delete
+uses Backspace. Escape closes Preferences, Skin settings, the Documentation
+viewer and About. Every shortcut can be changed in Preferences > Keyboard
+shortcuts.
 
 ## Themes
 

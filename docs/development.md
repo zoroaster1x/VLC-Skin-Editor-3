@@ -8,6 +8,7 @@
 ./gradlew releaseZip               # release zip with the launchers and README.txt
 ./gradlew test                     # tests only, screenshots in build/reports
 ./gradlew uiScreenshots            # regenerate screenshots/ (stills and GIFs)
+VELOCITY_THEME=path/to/theme.xml ./gradlew uiScreenshots  # include the VeLoCity stills
 java -jar build/libs/vlc-skin-studio.jar          # desktop UI
 java -jar build/libs/vlc-skin-studio.jar --help   # CLI
 ./run.sh                           # build once, snapshot the jar, run it
@@ -19,7 +20,7 @@ dialog with the download links instead of an UnsupportedClassVersionError.
 
 ## Tests
 
-142 tests across 36 suites cover round trips, escaping, unknown content, bezier
+148 tests across 37 suites cover round trips, escaping, unknown content, bezier
 maths, boolean expressions, rendering, hit testing, bitmap animation, slider
 backgrounds, VLT archives (including a zip that bundles further themes), the
 editor service, the MCP control surface and log, the three-way disk merge, the

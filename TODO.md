@@ -4,7 +4,7 @@ Everything still open, why it is open, and how it will be done. Kept honest:
 items move to Done only after `./gradlew build` and, where a UI is involved,
 after looking at a fresh screenshot or GIF.
 
-## Done in the 3.0.x maintenance pass
+## Done in the 4.0.0 maintenance pass
 
 * Licensing headers and top-level theme comments survive load and save;
   saving no longer injects the Studio comment into an existing theme.
@@ -32,6 +32,11 @@ after looking at a fresh screenshot or GIF.
   37 suites. The About dialog starts at the top and wraps the Monero address.
 * Local history was rewritten to drop old machine paths; keep new notes and
   docs free of /home paths.
+* Screenshots, README, DESIGN and the docs were refreshed at 4.0.0 and checked
+  against the live app in a virtual display: the dock trees are visible,
+  Preferences is 731x552, the Documentation viewer opens on F1 and closes on
+  Escape, and About starts at the top with the version and wrapped Monero
+  address.
 
 ## Done since the audit
 
@@ -93,8 +98,8 @@ after looking at a fresh screenshot or GIF.
 * VeLoCity recreation over MCP: external Python client rebuilt the player
   window from its own assets in 13 steps, validation clean;
   `velocity-mcp-recreation.gif` and the final still are in `screenshots/`.
-* Screenshots regenerated with the merged build, 29 files, dark and light
-  overviews reviewed (new canvas label and per-item icons visible).
+* Screenshots regenerated with the merged build, dark and light overviews
+  reviewed (new canvas label and per-item icons visible).
 * GraalVM native image: `tools/build-native.sh` builds a 66 MB CLI/TUI/MCP
   binary with picocli reflection metadata generated at compile time and AWT
   reflection configuration for the renderer.

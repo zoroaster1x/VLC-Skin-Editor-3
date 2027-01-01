@@ -102,15 +102,15 @@ session and the window can share one file.
 | Edit > Duplicate item | absent | `MenuBarFactory.java` line 76 | different | New in the rewrite, originally only a toolbar button. |
 | View menu | absent | `MenuBarFactory.java` lines 93-122 | different | New: zoom, fit, checkerboard, move/path tool, dark theme and theme list. |
 | Help menu | `Main.java` lines 315-328 | `MenuBarFactory.java` lines 124-141 | ported | |
-| Help > Online help (F1) | `Main.java` lines 318-322, 1198-1200 | `MenuBarFactory.java` lines 126-129 | ported | Same skinedhlp URL. |
+| Help > Documentation (F1) and Help > Online help | `Main.java` lines 318-322, 1198-1200 | `MenuBarFactory.java` lines 181-186 | different | F1 now opens the bundled Documentation viewer; Online help still opens the original skinedhlp URL. |
 | Help > About | `Main.java` lines 323-325, 1203-1206 | `app/dialog/AboutDialog.java` | different | Both dialogs; text and credits differ. |
-| Help > Check for updates | absent in the menu | `MenuBarFactory.java` lines 130-131 | missing | Ours only opens the releases page; no version comparison from this item (the real check is `Studio.checkForUpdates()`, startup and MCP only). |
+| Help > Check for updates | absent in the menu | `MenuBarFactory.java` lines 187-194 | different | Rewrite adds the check, the automatic check toggle and the update prompt with missed release notes. |
 
 ### Toolbar and keyboard shortcuts
 
 | Feature | Original class(es) | Our equivalent | Status | Notes |
 |---|---|---|---|---|
-| Toolbar buttons | `Main.java` `initToolbar()` lines 760-798: open, save, undo, redo, move, path | `app/chrome/ToolBarFactory.java` lines 16-44 | ported | Rewrite adds zoom out, zoom in, fit, validate, render PNG, skin settings, variables, AI. |
+| Toolbar buttons | `Main.java` `initToolbar()` lines 760-798: open, save, undo, redo, move, path | `app/chrome/ToolBarFactory.java` lines 16-49 | ported | Rewrite adds zoom out, zoom in, fit, validate, render PNG, skin settings and variables. |
 | Toolbar show/hide | `Main.java` lines 733-758; `Config` key `toolbar` | `StudioFrame.java` lines 148-172, `StudioSettings.showToolbar` | ported | Live toggle from Preferences. |
 | Toolbar floating and orientation | `Main.java` `saveToolbarState()` lines 800-822; `Config` keys `toolbar.floating`, `toolbar.x`, `toolbar.y`, `toolbar.orientation`, `toolbar.constraints` | `StudioFrame.java` lines 159-172, 585-586; `StudioSettings.toolbarFloating`, `toolbarOrientation` | different | Rewrite restores orientation and floating state but not the floating window position or the dock constraint. |
 | Ctrl+N, Ctrl+O, Ctrl+S | `Main.java` lines 208, 213, 218 | `MenuBarFactory.java` lines 44-46 | ported | Menu accelerators. |
@@ -226,7 +226,7 @@ session and the window can share one file.
 
 | Feature | Original class(es) | Our equivalent | Status | Notes |
 |---|---|---|---|---|
-| Duplicate resources | `Main.java` lines 1279-1309, handles Bitmap, SubBitmap, Font | `ResourcesPanel.duplicate()`, `DeepCopy.resource()`, MCP `duplicate_resource` | different | SubBitmap duplication is missing in the rewrite (see section 2). |
+| Duplicate resources | `Main.java` lines 1279-1309, handles Bitmap, SubBitmap, Font | `ResourcesPanel.duplicate()`, `DeepCopy.resource()`, MCP `duplicate_resource` | ported | Bitmap, SubBitmap and Font are all duplicated. |
 | Duplicate windows and layouts | `Main.java` lines 1311-1332 | `StructurePanel.duplicate()`, `EditorService.duplicateWindow/Layout()` lines 878-899 | ported | Original appended the layout copy at the end; rewrite inserts it after the source. |
 | Duplicate items | `Main.java` lines 1334-1427; refuses SliderBackground and playlist sliders | `EditorService.duplicateItem()` lines 457-483; same refusals | ported | Rewrite inserts after the source; original appended. |
 | Rename pattern | `%oldid%_copy` prompt | same prompt and `DeepCopy` pattern | ported | |
@@ -277,7 +277,7 @@ session and the window can share one file.
 | Feature | Original class(es) | Our equivalent | Status | Notes |
 |---|---|---|---|---|
 | Startup check | `Main.update()` lines 1933-2030, skipped for dev builds, auto-update default true (`Config.java` line 47) | `Studio.checkForUpdates()` lines 363-387, GitHub releases API, default false (`StudioSettings.java` line 28) | ported | |
-| Download and install | downloads a zip, `Helper.unzip`, restarts `.exe` or jar (lines 1948-2011) | only a dialog with the releases URL | missing | Rewrite cannot update itself. |
+| Download and install | downloads a zip, `Helper.unzip`, restarts `.exe` or jar (lines 1948-2011) | `update/UpdateService` downloads the release zip, checks SHA-256, replaces the jar and restarts (Windows uses a batch helper) | ported | Rewrite verifies the checksum and shows missed release notes first; `UpdateServiceTest` covers it. |
 | Settings wiring | Preferences checkbox | Help menu checkbox (`MenuBarFactory.java` lines 132-138) | different | |
 
 ### About box
