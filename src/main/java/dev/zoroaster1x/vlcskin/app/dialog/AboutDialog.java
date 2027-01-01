@@ -56,7 +56,8 @@ public final class AboutDialog extends JDialog {
                 Issues: <a href="%s/issues">report a bug</a><br>\
                 Documentation: the Help menu, or F1\
                 </body></html>\
-                """.formatted(WEBSITE, MONERO, WEBSITE, WEBSITE, WEBSITE));
+                """.formatted(WEBSITE, MONERO.substring(0, 48) + "<br>" + MONERO.substring(48),
+                WEBSITE, WEBSITE, WEBSITE));
         body.setEditable(false);
         body.setOpaque(false);
         body.setBorder(null);
@@ -82,6 +83,20 @@ public final class AboutDialog extends JDialog {
         pack();
         setMinimumSize(new java.awt.Dimension(520, 340));
         setLocationRelativeTo(null);
+        body.setCaretPosition(0);
+        scroll.getVerticalScrollBar().setValue(0);
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            body.setCaretPosition(0);
+            scroll.getVerticalScrollBar().setValue(0);
+        });
+        getRootPane().getInputMap(javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW)
+                .put(javax.swing.KeyStroke.getKeyStroke("ESCAPE"), "close");
+        getRootPane().getActionMap().put("close", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                dispose();
+            }
+        });
     }
 
     private static void browse(String url) {

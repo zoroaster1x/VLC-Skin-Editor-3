@@ -29,7 +29,9 @@ after looking at a fresh screenshot or GIF.
   errors are concise; the Windows update helper restarts with the running
   JVM path and stops waiting after a timeout.
 * Dependencies are on current stable releases and the suite has 148 tests in
-  37 suites.
+  37 suites. The About dialog starts at the top and wraps the Monero address.
+* Local history was rewritten to drop pre-3.0.1 machine paths; keep new notes
+  and docs free of /home paths.
 
 ## Done since the audit
 
