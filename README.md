@@ -159,9 +159,10 @@ implementation in VLC is GPL-2.0-or-later. See `LICENSE` for the full text and
 ## Credits
 
 * The original VLC Skin Editor 0.8.6 by Daniel Dreibrodt, the reference for
-  every dialog and for the generated XML.
+  every dialog and for the generated XML: <https://code.videolan.org/videolan/skin-designer>.
 * The VLC team for skins2 and its parser, the source of truth for rendering
-  and format behavior.
+  and format behavior: <https://code.videolan.org/videolan/vlc>, skins2 under
+  `modules/gui/skins2` and `share/skins2`.
 * FlatLaf, ModernDocking, RSyntaxTextArea, MigLayout, Jackson, picocli, JLine,
   Apache Commons Compress and the official MCP Java SDK.
 

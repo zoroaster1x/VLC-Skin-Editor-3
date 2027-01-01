@@ -80,6 +80,10 @@ like every other theme.
 
 ### Original editor (for comparison runs)
 
+Upstream sources: original editor <https://code.videolan.org/videolan/skin-designer>,
+VLC skins2 <https://code.videolan.org/videolan/vlc> (sparse checkout of
+`modules/gui/skins2` and `share/skins2`).
+
 The original needs a Java 8 toolchain and Ant is not needed; `javac` plus
 `jar` are enough:
 

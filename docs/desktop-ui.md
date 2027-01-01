@@ -38,6 +38,9 @@ window.
 | `Ctrl+B` | Browse the theme gallery |
 | `Ctrl+I` | Skin settings |
 | `Ctrl+G` | Global variables |
+
+On macOS the defaults use Command instead of Ctrl, and Delete is Backspace.
+Every shortcut can be changed in Preferences > Keyboard shortcuts.
 | `F1` | Documentation |
 
 ## Themes

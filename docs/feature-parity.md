@@ -2,7 +2,7 @@
 
 Sources read:
 
-* Original: the upstream VLC Skin Editor 0.8.6 source (Java Swing, GPL-2.0, Daniel Dreibrodt, version string `0.8.6.dev` in `src/vlcskineditor/Main.java`). `tools/parity/README.md` documents how to clone and build it for comparison runs. Paths below are relative to that root.
+* Original: the upstream VLC Skin Editor 0.8.6 source (Java Swing, GPL-2.0, Daniel Dreibrodt, version string `0.8.6.dev` in `src/vlcskineditor/Main.java`), <https://code.videolan.org/videolan/skin-designer>. `tools/parity/README.md` documents how to clone and build it for comparison runs. VLC itself is <https://code.videolan.org/videolan/vlc>. Paths below are relative to that root.
 * Rewrite: this repository (single Gradle module, Java 25, package `dev.zoroaster1x.vlcskin`). Paths below are relative to this root.
 
 Method: every class under `src/vlcskineditor/` (original) and `src/main/java/dev/zoroaster1x/vlcskin/` (rewrite) was read or grep-checked, plus `README.TXT`, `BUILDING.TXT`, `lang/en.txt` and `share/` for the original, and `README.md` plus the app/core packages for the rewrite. This audit did not touch build outputs.

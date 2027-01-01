@@ -206,3 +206,37 @@ printf '%s\n' \
 
 The server can be disabled in Preferences; `mcp` then exits 3 unless
 `--force` is passed.
+
+## 7. Virtual desktop notes from the 3.0.x maintenance pass
+
+These were measured with the private GPU display helper from the
+virtual-desktop-drive skill (mutter headless plus Xwayland, display :2) and
+with a native Xvfb fallback.
+
+* The parity helpers read `PARITY_STATE_DIR/display.env`; when using the skill
+  helper, write it with the Xauthority path exported for xdotool/import and
+  create a small wmctrl shim over `xprop -root _NET_CLIENT_LIST` if wmctrl is
+  not installed. `Xvfb :99` plus a WM container (as display.sh does) still
+  works and avoids the shim.
+* Under mutter headless + Xwayland, a Java 8 AWT window (the original editor)
+  captured white with `import -window <client>` even after its title changed,
+  while the same jar opened and rendered normally on a native Xvfb. The Java
+  25 Swing editor and VLC skins2 captured correctly on the mutter display.
+  Keep a per-app Xvfb fallback instead of concluding the app is blank.
+* ImageMagick 7 rejects `import -window root`; gui.py now resolves the root
+  window id with xwininfo. A client window id is still the stable target.
+* Do not use `pkill -f` or `pgrep -f` from a command line that also mentions
+  the launch string: the shell matches its own pattern and SIGTERMs itself.
+  Write pid files when launching, and never kill every Java process on this
+  laptop because OpenCode MCP servers and the Gradle daemon are Java too.
+* Alt+F4 did not close a dialog under mutter headless. Escape only works when
+  the dialog binds it; otherwise click the title-bar X coordinates found by
+  capturing the mutter frame window, or click the dialog's own Close/Cancel
+  button.
+* The dock proportions passed to ModernDocking are ignored or clamped by its
+  anchors and panel minimum sizes. StudioFrame sets the default split
+  fractions explicitly after windowOpened (and after a reset), using a
+  dockableId client property, so the Items tree is visible.
+* Test in VLC works through Flatpak from the editor when DISPLAY and
+  XAUTHORITY point at the private display; the installed preview archive is
+  now stable per skin name and overwritten on the next test.

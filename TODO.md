@@ -4,6 +4,33 @@ Everything still open, why it is open, and how it will be done. Kept honest:
 items move to Done only after `./gradlew build` and, where a UI is involved,
 after looking at a fresh screenshot or GIF.
 
+## Done in the 3.0.x maintenance pass
+
+* Licensing headers and top-level theme comments survive load and save;
+  saving no longer injects the Studio comment into an existing theme.
+* VLT export creates missing parent folders, normalizes stored entry names,
+  and refuses asset paths outside the skin folder instead of writing an
+  archive the importer rejects.
+* Unsaved edits are guarded before Open, New, Import, Recent, Examples and
+  Exit; a cancelled or failed save now aborts closing instead of discarding
+  work. Replacing an unpacked VLT removes the old extracted folder first.
+* Inspector fields refresh after undo, canvas drags and MCP edits; adding an
+  item selects and scrolls to it; slider background enable/disable is an
+  undoable command that marks the document dirty; XML Apply marks the
+  document dirty; undo back to the saved state clears the dirty marker.
+* Help buttons in modal dialogs open the documentation viewer without a
+  ClassCastException; the viewer reuses one window and closes on Escape.
+* Preferences is a bounded 731x552 dialog with wrapping notes; the dock gives
+  Resources, Windows and Items visible tree space; opening a layout fits the
+  canvas and updates the status bar zoom.
+* macOS uses Command defaults and Backspace for Delete; Windows writes test
+  archives under %APPDATA%\vlc\skins2; Test in VLC reuses one readable
+  preview archive; run.sh leaves the caller's working directory alone; CLI
+  errors are concise; the Windows update helper restarts with the running
+  JVM path and stops waiting after a timeout.
+* Dependencies are on current stable releases and the suite has 148 tests in
+  37 suites.
+
 ## Done since the audit
 
 * Animated bitmaps: `RenderOptions.frameTick`, `ImageStore` frame cycling and
@@ -127,7 +154,8 @@ after looking at a fresh screenshot or GIF.
 ## Audit items deliberately different, documented in the README
 
 * The in-app update check points at GitHub releases instead of the original's
-  dead update server; there is no self-updater because CI cuts releases.
+  dead update server; updates install only after the user presses the update
+  button and verifies the release zip checksum first.
 * The toolbar is docked rather than a floating palette; floating dock panels
   cover that need.
 * Radial sliders are editable here; the original refused them.
